@@ -203,3 +203,37 @@ Trong lượt đỏ, GitHub trả `mergeable_state=blocked`. Nhánh main yêu c�
 `playwright show-trace <đường-dẫn-trace.zip>`. Artifact được giữ 7 ngày.
 Report HTML, trace ZIP, ảnh lỗi tự động, môi trường ảo và .env được loại khỏi commit.
 Hai ảnh minh chứng trong docs/evidence được lưu để xem lại trong README.
+
+## 10. Sử dụng AI (Buổi 4 - B4.6 / Sprint 3)
+
+| Test | Công cụ | AI viết gì | Sai ở đâu | Em sửa thành | Commit |
+|---|---|---|---|---|---|
+| `test_contact_without_subject_shows_error` | Chatbot / AI Agent | Viết test kiểm tra form contact thiếu subject: dùng `expect(contact.subject_error).to_be_visible()` | Assertion lỏng: chỉ kiểm tra hiển thị (`to_be_visible()`), không xác minh nội dung thông báo | Sửa thành `expect(contact.subject_error).to_have_text("Subject is required")` để siết chặt kỳ vọng | `6c4ff00` (draft), `91c7138` (fix) |
+
+## 11. Báo cáo lỗi BUGGY (Sprint 3)
+
+Danh sách các lỗi thật phát hiện trên môi trường BUGGY được tổng hợp chi tiết tại: [docs/BUG_REPORT.md](docs/BUG_REPORT.md)
+
+## 12. Bảng Test Case tổng hợp
+
+| ID | Chức năng | Mô tả | Các bước chính | Dữ liệu | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-01 | Tìm kiếm | Tìm sản phẩm hợp lệ | Mở trang chủ, nhập từ khóa, bấm Search | `pliers`, `hammer` | Hiển thị danh sách sản phẩm khớp từ khóa |
+| TC-02 | Tìm kiếm | Tìm kiếm không có kết quả | Nhập từ khóa không tồn tại, bấm Search | `zzz-no-such-tool` | Số lượng 0, hiện `"There are no products found."` |
+| TC-03 | Giỏ hàng | Thêm sản phẩm & kiểm tra thành tiền | Mở sản phẩm, chọn số lượng, Add to cart, mở giỏ | `Combination Pliers`, qty `2` | Toast `"Product added to shopping cart."`, `line_price = unit_price × 2` |
+| TC-04 | Đăng nhập | Kiểm tra validation khi bỏ trống form | Mở trang Login, bấm Login khi chưa nhập | Trống | Ở lại `/auth/login`, hiện `"Email is required"` & `"Password is required"` |
+| TC-05 | Điều hướng | Kiểm tra nhãn menu Header | Mở trang chủ, kiểm tra menu & nút tìm kiếm | - | Menu hiện `"Contact"`, nút hiện `"Search"` |
+| TC-06 | Phân trang | Kiểm tra nút chuyển trang | Mở trang chủ, đối chiếu API `total > per_page` | `page=1` | Hiển thị nút `pagination-next` |
+| TC-07 | API Tìm kiếm | Kiểm tra kết quả API `/products/search` | Gọi `GET /products/search?q=wrench` | `q=wrench` | Mọi sản phẩm trả về đều chứa `"wrench"` |
+| TC-08 | Liên hệ | Kiểm tra validation thiếu Subject | Mở `/contact`, điền thông tin trừ Subject, gửi | Email hợp lệ, message > 50 ký tự | Hiện lỗi `"Subject is required"` |
+
+## 13. Phân công công việc
+
+| Thành viên | Nhiệm vụ |
+|---|---|
+| Thành viên 1 | Thiết kế Page Object (`pages/`), bộ test Buổi 1 & Smoke test CI |
+| Thành viên 2 | Kiểm thử API & Network mock (`tests/buoi2/`), cấu hình Docker/CI |
+| Thành viên 3 | Kịch bản BDD (`tests/buoi3/`), sửa Flaky test (`clinic/`) |
+| Thành viên 4 | Siết assertion (`tests/buoi4/`), săn lỗi BUGGY & viết `docs/BUG_REPORT.md`, kiểm thử AI |
+
+

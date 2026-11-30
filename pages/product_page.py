@@ -12,11 +12,7 @@ class ProductPage(BasePage):
     def add_to_cart(self, quantity: int = 1):
         if quantity != 1:
             self.quantity.fill(str(quantity))
-        # Finish the add request before a chained go_to_cart() can navigate away.
-        with self.page.expect_response(
-            lambda response: response.request.method == "POST" and "/carts/" in response.url
-        ):
-            self.add_to_cart_button.click()
+        self.add_to_cart_button.click()
         return self
 
     def price(self) -> float:
