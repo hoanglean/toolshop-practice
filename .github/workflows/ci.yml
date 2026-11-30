@@ -48,7 +48,7 @@ jobs:
 
       - name: Run tests
         run: >
-          pytest -m smoke --browser ${{ matrix.browser }}
+          pytest --browser ${{ matrix.browser }}
           -n 2 --reruns 1
           --tracing retain-on-failure --screenshot only-on-failure
           --html=report.html --self-contained-html
@@ -70,6 +70,7 @@ jobs:
     env:
       SPRINT: sprint5-with-bugs
       ROUTE_PREFIX: /#
+      CART_API_AVAILABLE: 'false'
     steps:
       - uses: actions/checkout@v4
 

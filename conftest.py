@@ -5,12 +5,14 @@
 - One fresh account per session (per xdist worker), created through the API.
 - Works on PROD and on BUGGY: the BUGGY API still uses the old register schema.
 """
+import json
 import os
 import re
 import secrets
 import string
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import APIRequestContext, Playwright, expect
@@ -49,13 +51,29 @@ def api_url() -> str:
     return _require_env("API_URL")
 
 
+@pytest.fixture(scope="session")
+def route_prefix() -> str:
+    return os.getenv("ROUTE_PREFIX", "")
+
+
 @pytest.fixture(scope="session", autouse=True)
-def configure_playwright(playwright: Playwright):
+def configure_playwright(playwright: Playwright, route_prefix: str):
     playwright.selectors.set_test_id_attribute("data-test")
     # Public shared site, sometimes slow. 15 s is an upper limit for waiting, not a sleep.
     expect.set_options(timeout=15_000)
     # BUGGY uses hash routing: export ROUTE_PREFIX=/# when BASE_URL points to BUGGY.
-    BasePage.route_prefix = os.getenv("ROUTE_PREFIX", "")
+    BasePage.route_prefix = route_prefix
+
+
+@pytest.fixture(scope="session")
+def cart_api_available(route_prefix: str) -> bool:
+    default = "false" if route_prefix == "/#" else "true"
+    return os.getenv("CART_API_AVAILABLE", default).lower() == "true"
+
+
+@pytest.fixture(scope="session")
+def auth_storage(route_prefix: str) -> str:
+    return "sessionStorage" if route_prefix == "/#" else "localStorage"
 
 
 @pytest.fixture(scope="session")
@@ -134,24 +152,49 @@ def auth_headers(auth_token: str) -> dict:
     return {"Authorization": f"Bearer {auth_token}"}
 
 
-@pytest.fixture(scope="session")
-def auth_state(browser, base_url: str, test_user: dict, tmp_path_factory) -> str:
-    """Log in through the UI once per session and save cookies + localStorage to a file."""
-    path = tmp_path_factory.mktemp("auth") / "state.json"
-    context = browser.new_context(base_url=base_url)
-    page = context.new_page()
-    page.goto(BasePage.route_prefix + "/auth/login")
-    page.get_by_test_id("email").fill(test_user["email"])
-    page.get_by_test_id("password").fill(test_user["password"])
-    page.get_by_test_id("login-submit").click()
-    expect(page).to_have_url(re.compile(r"/account$"))
-    context.storage_state(path=str(path))
-    context.close()
-    return str(path)
+def _install_token(page, base_url: str, storage: str, token: str) -> None:
+    url = urlsplit(base_url)
+    origin = f"{url.scheme}://{url.netloc}"
+    page.add_init_script(
+        f"if (location.origin === {json.dumps(origin)}) "
+        f"window[{json.dumps(storage)}].setItem('auth-token', {json.dumps(token)});"
+    )
 
 
 @pytest.fixture
-def logged_in_page(new_context, auth_state: str):
+def api_authenticated_page(page, base_url: str, auth_storage: str, auth_token: str):
+    _install_token(page, base_url, auth_storage, auth_token)
+    return page
+
+
+@pytest.fixture(scope="session")
+def auth_state(browser, base_url: str, test_user: dict, tmp_path_factory, auth_storage: str):
+    """Save cookies and localStorage, plus the session token on BUGGY."""
+    path = tmp_path_factory.mktemp("auth") / "state.json"
+    context = browser.new_context(base_url=base_url)
+    try:
+        page = context.new_page()
+        page.goto(BasePage.route_prefix + "/auth/login")
+        page.get_by_test_id("email").fill(test_user["email"])
+        page.get_by_test_id("password").fill(test_user["password"])
+        page.get_by_test_id("login-submit").click()
+        expect(page).to_have_url(re.compile(r"/account$"))
+        context.storage_state(path=str(path))
+        session_token = None
+        if auth_storage == "sessionStorage":
+            session_token = page.evaluate("sessionStorage.getItem('auth-token')")
+            assert session_token, "Login did not set the BUGGY session token"
+        return str(path), session_token
+    finally:
+        context.close()
+
+
+@pytest.fixture
+def logged_in_page(new_context, auth_state, base_url: str, auth_storage: str):
     """A page in its own fresh context, already logged in (pytest-playwright tracing still applies)."""
-    context = new_context(storage_state=auth_state)
-    return context.new_page()
+    state_file, session_token = auth_state
+    context = new_context(storage_state=state_file)
+    page = context.new_page()
+    if session_token:
+        _install_token(page, base_url, auth_storage, session_token)
+    return page
