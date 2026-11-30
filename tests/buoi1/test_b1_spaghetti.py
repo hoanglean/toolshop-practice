@@ -44,10 +44,10 @@ def test_spaghetti_search_then_open_first_product(page):
     expect(page.get_by_test_id("product-name")).to_contain_text(first)
 
 
-def test_spaghetti_login_wrong_password(page):
+def test_spaghetti_login_wrong_password(page, route_prefix):
     # Never try wrong passwords on the shared accounts: Toolshop counts failed_login_attempts
     # and can lock the account for the whole class. An address with no account is safe.
-    page.goto("/auth/login")
+    page.goto(route_prefix + "/auth/login")
     page.get_by_test_id("email").fill("nobody-here@example.com")
     page.get_by_test_id("password").fill("Wrong-Password-123")
     page.get_by_test_id("login-submit").click()

@@ -21,6 +21,8 @@ class HomePage(BasePage):
         self.sort_select = page.get_by_test_id("sort")
         self.sorting_completed = page.get_by_test_id("sorting_completed")
         self.product_prices = page.get_by_test_id("product-price")
+        self.price_slider_max = page.get_by_role("slider").nth(1)
+        self.pagination_next = page.get_by_test_id("pagination-next")
 
     def open(self):
         """Return only after the first product list has arrived.

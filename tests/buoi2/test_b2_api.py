@@ -105,7 +105,9 @@ def test_b2_5b_register_response_does_not_expose_password(api):
 
 # ---------------------------------------------------------------- B2.6 your own fixture
 @pytest.fixture
-def new_cart(api):
+def new_cart(api, cart_api_available):
+    if not cart_api_available:
+        pytest.skip("This Toolshop environment has no /carts API")
     response = api.post("/carts")
     assert response.status == 201, response.text()
     return response.json()["id"]

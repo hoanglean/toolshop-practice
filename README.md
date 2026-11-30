@@ -101,7 +101,7 @@ $env:BASE_URL="https://with-bugs.practicesoftwaretesting.com"; $env:API_URL="htt
 
 Mở terminal mới (hoặc xoá 3 biến) để quay lại PROD.
 
-Trên CI không dùng site công khai: Cloudflare chặn trình duyệt chạy trên máy của GitHub. Mỗi job tự dựng Toolshop bằng Docker (thư mục `toolshop/`). Job BUGGY chỉ cần `SPRINT: sprint5-with-bugs` và `ROUTE_PREFIX: /#` trong `env:`.
+Mỗi job CI tự dựng Toolshop bằng Docker (thư mục `toolshop/`) để tránh Cloudflare của site công khai. Job BUGGY dùng `SPRINT: sprint5-with-bugs`, `ROUTE_PREFIX: /#` và `CART_API_AVAILABLE: 'false'`.
 
 ## 6. Nhận bài giải sau mỗi buổi
 
@@ -167,16 +167,17 @@ và một Scenario tạo ra bốn test.
 |---|---|
 | Push vào main, pull_request, workflow_dispatch | Chạy sau merge, kiểm tra PR và cho phép chạy thủ công khi cần |
 | fail-fast: false | Giữ cả ba job để so sánh kết quả và bằng chứng khi một trình duyệt lỗi |
-| Chromium, Firefox, WebKit | Kiểm tra cùng bộ smoke trên ba engine |
+| Chromium, Firefox, WebKit | Chạy toàn bộ suite PROD trên ba engine |
 | -n 2 | Giới hạn số worker phù hợp với runner và Toolshop trong job |
 | --reruns 1 | Chạy lại tối đa một lần khi có lỗi tạm thời |
 | if: always() | Vẫn tải báo cáo và trace lên khi test thất bại |
 | report-chromium, report-firefox, report-webkit | Mỗi job tạo artifact riêng |
 | Toolshop trong Docker | Dữ liệu được tạo mới cho từng job và tránh Cloudflare của site công khai |
 
-CI hiện chạy 4 smoke test trên mỗi trình duyệt. Kết quả chạy hồi quy trên máy
-`python -m pytest tests/buoi1 tests/buoi2 tests/buoi3 tests/ui -m "not github" -n 4 -q`
-là **50 passed**.
+CI chạy cùng bộ test trên PROD và BUGGY. Với BUGGY, fixture dùng hash URL,
+khôi phục phiên đăng nhập từ `sessionStorage` và bỏ qua ca API `/carts` vì bản đó
+không cung cấp endpoint. Job BUGGY giữ báo cáo thất bại với `continue-on-error: true`.
+Lượt CI buổi 3 bên dưới là bằng chứng lịch sử của bộ smoke.
 
 ### B3.6-B3.8 - Bằng chứng CI và Trace Viewer
 
@@ -203,3 +204,48 @@ Trong lượt đỏ, GitHub trả `mergeable_state=blocked`. Nhánh main yêu c�
 `playwright show-trace <đường-dẫn-trace.zip>`. Artifact được giữ 7 ngày.
 Report HTML, trace ZIP, ảnh lỗi tự động, môi trường ảo và .env được loại khỏi commit.
 Hai ảnh minh chứng trong docs/evidence được lưu để xem lại trong README.
+
+## 10. Sử dụng AI (Buổi 4 - B4.6 / Sprint 3)
+
+| Test | Công cụ | AI viết gì | Sai ở đâu | Em sửa thành | Commit |
+|---|---|---|---|---|---|
+| `test_contact_without_subject_shows_error` | Chatbot / AI Agent | Viết test kiểm tra form contact thiếu subject: dùng `expect(contact.subject_error).to_be_visible()` | Assertion lỏng: chỉ kiểm tra hiển thị (`to_be_visible()`), không xác minh nội dung thông báo | Sửa thành `expect(contact.subject_error).to_have_text("Subject is required")` để siết chặt kỳ vọng | `6c4ff00` (draft), `91c7138` (fix) |
+
+AI cũng hỗ trợ rà soát CI, cập nhật fixture cho BUGGY và đối chiếu báo cáo lỗi với log.
+
+## 11. Báo cáo lỗi BUGGY (Sprint 3)
+
+Danh sách các lỗi thật phát hiện trên môi trường BUGGY được tổng hợp chi tiết tại: [docs/BUG_REPORT.md](docs/BUG_REPORT.md)
+
+## 12. Bảng Test Case tổng hợp
+
+| ID | Chức năng | Mô tả | Các bước chính | Dữ liệu | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-01 | Tìm kiếm | Tìm sản phẩm hợp lệ | Mở trang chủ, nhập từ khóa, bấm Search | `pliers`, `hammer` | Hiển thị danh sách sản phẩm khớp từ khóa |
+| TC-02 | Tìm kiếm | Tìm kiếm không có kết quả | Nhập từ khóa không tồn tại, bấm Search | `zzz-no-such-tool` | Số lượng 0, hiện `"There are no products found."` |
+| TC-03 | Giỏ hàng | Thêm sản phẩm & kiểm tra thành tiền | Mở sản phẩm, chọn số lượng, Add to cart, mở giỏ | `Combination Pliers`, qty `2` | Toast `"Product added to shopping cart."`, `line_price = unit_price × 2` |
+| TC-04 | Đăng nhập | Kiểm tra validation khi bỏ trống form | Mở trang Login, bấm Login khi chưa nhập | Trống | Ở lại `/auth/login`, hiện `"Email is required"` & `"Password is required"` |
+| TC-05 | Điều hướng | Kiểm tra nhãn menu Header | Mở trang chủ, kiểm tra menu & nút tìm kiếm | - | Menu hiện `"Contact"`, nút hiện `"Search"` |
+| TC-06 | Phân trang | Kiểm tra nút chuyển trang | Mở trang chủ, đối chiếu API `total > per_page` | `page=1` | Hiển thị nút `pagination-next` |
+| TC-07 | API Tìm kiếm | Kiểm tra kết quả API `/products/search` | Gọi `GET /products/search?q=wrench` | `q=wrench` | Mọi sản phẩm trả về đều chứa `"wrench"` |
+| TC-08 | Liên hệ | Kiểm tra validation thiếu Subject | Mở `/contact`, điền thông tin trừ Subject, gửi | Email hợp lệ, message > 50 ký tự | Hiện lỗi `"Subject is required"` |
+
+## 13. Phân công công việc
+
+| Thành viên | Nhiệm vụ |
+|---|---|
+| `hoanglean` | Page Object, UI và smoke test buổi 1, API và mocking buổi 2, BDD và CI ba trình duyệt buổi 3 |
+| `Datnguyenbin197` | Sửa clinic, siết assertion, job BUGGY, báo cáo lỗi và bài test Contact có AI hỗ trợ trong PR #4 |
+
+## 14. B4.2 - Đọc trace sắp xếp giá
+
+Chạy `pytest tests/buoi1 -k b1_7 --tracing on` trên public PROD. Hai ca đều pass.
+Kết quả dưới đây lấy từ trace Chromium của ca `price-asc`.
+
+1. Khi chọn sắp xếp, trình duyệt gọi `QUERY /products` tới API Toolshop.
+   Body JSON là `{"page":"0","sort":"price,asc","between":"price,1,100","is_rental":"false"}`.
+2. Trong lượt này, bước dài nhất là chờ phản hồi danh sách sản phẩm khi mở trang chủ (khoảng 2,34 giây).
+   Sau khi chọn sort, bước đợi dấu mốc sắp xếp mất khoảng 0,91 giây.
+3. Khi đọc giá, `sorting_completed` đã hiển thị. Lệnh đợi dấu mốc hoàn tất trước khi test đọc các ô giá.
+
+

@@ -2,7 +2,6 @@
 
 Run:  pytest tests/buoi2/test_b2_network.py --headed
 """
-import json
 import re
 
 import pytest
@@ -75,14 +74,11 @@ def test_b2_10_home_renders_price_from_api_response(page):
 
 
 # ---------------------------------------------------------------- B2.11 (challenge)
-def test_b2_11_account_page_with_token_injected_skips_login_form(page, auth_token):
+def test_b2_11_account_page_with_token_injected_skips_login_form(api_authenticated_page):
     """Goal: use the API to set up UI state, skip the login form.
     Precondition: token from the auth_token fixture.
-    Expected: AccountPage opens, title 'My account', user menu contains 'QA Bot'.
-    Hint: Toolshop keeps the token in localStorage under the key 'auth-token'.
-          page.add_init_script(f"window.localStorage.setItem('auth-token', {json.dumps(auth_token)})")"""
-    page.add_init_script(f"window.localStorage.setItem('auth-token', {json.dumps(auth_token)})")
-    account = AccountPage(page).open()
+    Expected: AccountPage opens, title 'My account', user menu contains 'QA Bot'."""
+    account = AccountPage(api_authenticated_page).open()
     expect(account.title).to_have_text("My account")
     expect(account.nav_menu).to_contain_text("QA Bot")
 
