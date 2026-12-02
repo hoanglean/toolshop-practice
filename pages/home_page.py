@@ -44,6 +44,23 @@ class HomePage(BasePage):
         self.sort_select.select_option(value)
         return self
 
+    def category_checkbox(self, name: str):
+        return self.page.get_by_label(name, exact=True)
+
+    def filter_by_category(self, name: str) -> list[dict]:
+        """Check a category filter and return the product objects from the API response."""
+        with self.page.expect_response(lambda r: PRODUCT_LIST.search(r.url) is not None) as response_info:
+            self.category_checkbox(name).check()
+        return response_info.value.json()["data"]
+
+    def lower_max_price(self, steps: int = 4) -> list[str]:
+        """Move the max price slider down with PageDown (20 per step) and return API product names."""
+        self.price_slider_max.focus()
+        for _ in range(steps):
+            with self.page.expect_response(lambda r: PRODUCT_LIST.search(r.url) is not None) as response_info:
+                self.page.keyboard.press("PageDown")
+        return [p["name"] for p in response_info.value.json()["data"]]
+
     def product_card(self, name: str):
         # Exact name match: "Pliers" must not match "Combination Pliers".
         return self.product_names.filter(has_text=re.compile(rf"^\s*{re.escape(name)}\s*$"))

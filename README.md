@@ -211,7 +211,7 @@ Hai ảnh minh chứng trong docs/evidence được lưu để xem lại trong R
 |---|---|---|---|---|---|
 | `test_contact_without_subject_shows_error` | Chatbot / AI Agent | Viết test kiểm tra form contact thiếu subject: dùng `expect(contact.subject_error).to_be_visible()` | Assertion lỏng: chỉ kiểm tra hiển thị (`to_be_visible()`), không xác minh nội dung thông báo | Sửa thành `expect(contact.subject_error).to_have_text("Subject is required")` để siết chặt kỳ vọng | `6c4ff00` (draft), `91c7138` (fix) |
 
-AI cũng hỗ trợ rà soát CI, cập nhật fixture cho BUGGY và đối chiếu báo cáo lỗi với log.
+AI cũng hỗ trợ rà soát CI, cập nhật fixture cho BUGGY, đối chiếu báo cáo lỗi với log, và viết 4 UI test mục 3.2 trong `tests/ui/test_regression.py` (thanh trượt giá, lọc danh mục `Pliers`, đính kèm tệp 0 byte ở form Contact, mở tab mới link GitHub footer) kèm helper trong `pages/base_page.py` và `pages/home_page.py` (đã tự chạy kiểm chứng thực tế trên cả PROD và BUGGY).
 
 ## 11. Báo cáo lỗi BUGGY (Sprint 3)
 
@@ -229,6 +229,10 @@ Danh sách các lỗi thật phát hiện trên môi trường BUGGY được t�
 | TC-06 | Phân trang | Kiểm tra nút chuyển trang | Mở trang chủ, đối chiếu API `total > per_page` | `page=1` | Hiển thị nút `pagination-next` |
 | TC-07 | API Tìm kiếm | Kiểm tra kết quả API `/products/search` | Gọi `GET /products/search?q=wrench` | `q=wrench` | Mọi sản phẩm trả về đều chứa `"wrench"` |
 | TC-08 | Liên hệ | Kiểm tra validation thiếu Subject | Mở `/contact`, điền thông tin trừ Subject, gửi | Email hợp lệ, message > 50 ký tự | Hiện lỗi `"Subject is required"` |
+| TC-09 | Bộ lọc giá | Lọc sản phẩm bằng thanh trượt giá tối đa | Mở trang chủ, giảm thanh trượt giá max 4 bước (`PageDown`) về 20 | Max price = `20` | `aria-valuenow="20"`, mọi sản phẩm hiển thị có giá `≤ $20` |
+| TC-10 | Bộ lọc danh mục | Lọc sản phẩm theo checkbox danh mục | Mở trang chủ, tích chọn checkbox `Pliers` | Category `Pliers` | Checkbox được chọn, chỉ hiển thị sản phẩm thuộc nhóm `Pliers`, không có `Claw Hammer` |
+| TC-11 | Liên hệ / Upload | Gửi form Contact kèm tệp rỗng 0 byte | Mở `/contact`, điền đủ thông tin, đính kèm tệp `.txt` 0 byte, bấm Send | `empty-note.txt` (0 byte), subject `customer-service` | Gửi thành công, hiện thông báo `"Thanks for your message!"` |
+| TC-12 | Điều hướng / Tab mới | Mở liên kết GitHub ở chân trang sang tab mới | Mở trang chủ, bấm liên kết GitHub ở footer | - | Mở tab mới tới `github.com/testsmith-io/practice-software-testing` |
 
 ## 13. Phân công công việc
 
