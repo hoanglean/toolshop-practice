@@ -120,35 +120,36 @@ def test_category_filter_pliers_shows_only_matching_products(page):
     assert "Claw Hammer" not in displayed_names
 
 
-def test_contact_form_with_empty_txt_attachment_submits_successfully(page, tmp_path):
-    """Goal: submit the contact form with an empty 0-byte text attachment.
-    Precondition: Toolshop accepts only empty 0-byte .txt files on the contact form.
-    Expected: submission succeeds and displays the thank-you confirmation alert."""
-    attachment = tmp_path / "empty-note.txt"
-    attachment.write_bytes(b"")
+def test_contact_attachment_with_content_is_rejected(page, tmp_path):
+    """Goal: upload a file on the contact form and enforce the 0-byte attachment rule.
+    Precondition: a non-empty .txt file and valid contact form fields (without submitting spam).
+    Expected: submission is rejected with exactly the error 'File should be empty.'."""
+    attachment = tmp_path / "note.txt"
+    attachment.write_text("not empty", encoding="utf-8")
     contact = (
         ContactPage(page)
         .open()
         .fill_form(
             first="QA",
-            last="Tester",
-            email="qa.contact@example.com",
-            subject="customer-service",
-            message="Hello Toolshop team, this message verifies submitting a 0-byte text attachment.",
+            last="Bot",
+            email="qa@example.com",
+            subject="webmaster",
+            message="Automated test message from our group, long enough to pass the validation rule.",
         )
         .attach(attachment)
         .submit()
     )
-    expect(contact.success).to_contain_text("Thanks for your message!")
+    expect(contact.errors).to_have_text(["File should be empty."])
 
 
 def test_footer_github_link_opens_repository_in_new_tab(page):
     """Goal: open the Toolshop GitHub repository from the footer in a new browser tab.
     Precondition: the home page footer is rendered.
-    Expected: a new tab opens pointing to the practice-software-testing GitHub repository."""
+    Expected: a new tab opens pointing to the practice-software-testing GitHub repository and the shop stays open."""
     home = HomePage(page).open()
     popup = home.open_footer_github()
     try:
         expect(popup).to_have_url(re.compile(r"github\.com/testsmith-io/practice-software-testing"))
+        expect(home.product_names.first).to_be_visible()
     finally:
         popup.close()

@@ -60,12 +60,15 @@ def test_b4_e_header_has_contact_and_search(page):
 @pytest.mark.regression
 @pytest.mark.ui
 def test_b4_f_home_lists_products(page, api):
-    """Goal: catalogue is browsable. Precondition: none. Expected: products are listed."""
+    """Goal: the whole catalogue is browsable. Precondition: the API reports more than one page.
+    Expected: the next-page control opens a page with other products."""
+    meta = api.get("/products", params={"page": 1}).json()
+    assert meta["total"] > meta["per_page"], "precondition: catalogue fits on one page"
     home = HomePage(page).open()
     expect(home.product_names.first).to_be_visible()
-    meta = api.get("/products", params={"page": 1}).json()
-    if meta["total"] > meta["per_page"]:
-        expect(home.pagination_next).to_be_visible()
+    first_page = home.product_names.all_inner_texts()
+    home.go_to_next_page()
+    expect(home.product_names.first).not_to_have_text(first_page[0])
 
 
 @pytest.mark.regression

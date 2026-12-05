@@ -7,7 +7,7 @@ Bộ kiểm thử tự động cho website thương mại điện tử **Toolsho
 - **Repository công khai:** https://github.com/hoanglean/toolshop-practice
 - **Môi trường kiểm thử (PROD):** https://practicesoftwaretesting.com (API: `https://api.practicesoftwaretesting.com`)
 - **Môi trường kiểm chứng lỗi (BUGGY):** https://with-bugs.practicesoftwaretesting.com (API: `https://api-with-bugs.practicesoftwaretesting.com`)
-- **Báo cáo lỗi BUGGY:** [docs/BUG_REPORT.md](docs/BUG_REPORT.md) *(7 lỗi thật đã xác minh trên PROD/BUGGY)*
+- **Báo cáo lỗi BUGGY:** [docs/BUG_REPORT.md](docs/BUG_REPORT.md) *(6 lỗi thật đã xác minh trên PROD/BUGGY + phân loại khác biệt môi trường)*
 
 ---
 
@@ -15,7 +15,7 @@ Bộ kiểm thử tự động cho website thương mại điện tử **Toolsho
 
 | Thành viên (GitHub) | Nhiệm vụ chính | Pull Requests / Commit tiêu biểu |
 |---|---|---|
-| `hoanglean` | Kiến trúc Page Object (`pages/`), bộ UI smoke & regression (gồm thanh trượt giá, lọc danh mục, tải tệp 0 byte, mở tab mới footer), API Toolshop & GitHub, Route/Mocking, BDD (`pytest-bdd`), workflow CI 3 trình duyệt + Docker Toolshop, xác minh full suite trên PROD/BUGGY | PR #1 (`c5c3c39`), PR #2 (`4fe2358`), PR #3 (`41b97a0`), `5221c22`, `dfde505` |
+| `hoanglean` | Kiến trúc Page Object (`pages/`), bộ UI smoke & regression (gồm thanh trượt giá, lọc danh mục, kiểm tra từ chối tệp đính kèm không rỗng, mở tab mới footer), API Toolshop & GitHub, Route/Mocking, BDD (`pytest-bdd`), workflow CI 3 trình duyệt + Docker Toolshop, xác minh full suite trên PROD/BUGGY | PR #1 (`c5c3c39`), PR #2 (`4fe2358`), PR #3 (`41b97a0`), `5221c22`, `dfde505` |
 | `Datnguyenbin197` | Sửa 5 ca flaky trong `clinic/test_clinic.py`, siết assertion cho bộ regression bắt lỗi BUGGY (`tests/buoi4/test_b4_loose.py`), cấu hình job `buggy` trong CI, viết & chuẩn hóa báo cáo lỗi `docs/BUG_REPORT.md` kèm ảnh chụp minh chứng, xây dựng & hiệu chỉnh ca kiểm thử Contact có AI hỗ trợ (`tests/buoi4/test_b4_ai_contact.py`), review & merge PR #3 | PR #4 (`0e2c589`), `6c4ff00`, `91c7138`, `4c71f2f`, merge PR #3 (`41b97a0`) |
 
 ---
@@ -34,10 +34,10 @@ toolshop-practice/
 │   ├── cart_page.py                  # Danh sách giỏ hàng, thành tiền từng dòng, tổng tiền
 │   ├── login_page.py                 # Form đăng nhập và thông báo lỗi
 │   ├── account_page.py               # Trang tài khoản sau đăng nhập
-│   └── contact_page.py               # Form liên hệ, tải tệp đính kèm 0 byte, validation
+│   └── contact_page.py               # Form liên hệ, tải tệp đính kèm, validation
 ├── tests/
 │   ├── ui/
-│   │   ├── test_smoke.py             # 4 test smoke chạy nhanh (-m smoke)
+│   │   ├── test_smoke.py             # 4 test UI smoke (cùng test API /status -> 5 test -m smoke)
 │   │   └── test_regression.py        # 12 ca UI regression phủ đủ 6 nhóm + slider/upload/new tab
 │   ├── buoi1/
 │   │   ├── test_b1_pom.py            # 9 ca UI POM (search, product, cart, login, sort)
@@ -50,13 +50,13 @@ toolshop-practice/
 │   │   ├── features/                 # search.feature, cart.feature (Scenario Outline + Examples)
 │   │   └── test_b3_bdd.py            # Step definitions pytest-bdd gọi lại Page Object
 │   └── buoi4/
-│       ├── test_b4_loose.py          # 7 ca assertion chặt phát hiện lỗi trên BUGGY
-│       └── test_b4_ai_contact.py     # Ca kiểm thử Contact thiếu subject (có AI hỗ trợ & đã sửa lại)
+│       ├── test_b4_loose.py          # 7 ca assertion chặt (xanh PROD; trên BUGGY: 6 đỏ do lỗi thật, test f xanh)
+│       └── test_b4_ai_contact.py     # 2 ca Contact: thiếu subject (AI hỗ trợ & sửa) + từ chối tệp không rỗng
 ├── data/
 │   └── search_keywords.json          # Dữ liệu JSON cho test data-driven API tìm kiếm
 ├── docs/
-│   ├── BUG_REPORT.md                 # Báo cáo 7 lỗi thật trên BUGGY + phân loại khác biệt môi trường
-│   ├── screenshots/                  # Ảnh minh chứng BUG-002..BUG-007 (BUG-006 chứa cả toast BUG-001)
+│   ├── BUG_REPORT.md                 # Báo cáo 6 lỗi thật trên BUGGY + phân loại khác biệt môi trường
+│   ├── screenshots/                  # Ảnh minh chứng BUG-002..BUG-006 (BUG-006 chứa cả toast BUG-001)
 │   ├── evidence/                     # Ảnh kết quả CI và Trace Viewer
 │   └── sprint-1.md                   # Ghi chú nghiệm thu Sprint 1
 ├── clinic/
@@ -110,14 +110,14 @@ python tools/doctor.py
 ### 3.2. Các lệnh chạy kiểm thử thường dùng
 
 ```powershell
-# Chạy toàn bộ bộ kiểm thử trên PROD (66 test cases)
+# Chạy toàn bộ bộ kiểm thử trên PROD (67 test cases)
 pytest -v
 
-# Chạy song song trên máy cá nhân bằng pytest-xdist
-pytest -n auto
+# Chạy song song trên máy cá nhân bằng pytest-xdist (không dùng -n auto để tránh quá tải site công khai)
+pytest -n 4
 
 # Chạy theo marker
-pytest -m smoke -v           # Bộ smoke (4 test)
+pytest -m smoke -v           # Bộ smoke (5 test: 4 UI + 1 API /status)
 pytest -m regression -v      # Bộ regression
 pytest -m api -v             # Bộ test API (APIRequestContext)
 pytest -m bdd -v             # Bộ test BDD (pytest-bdd)
@@ -163,7 +163,7 @@ Mở terminal mới (hoặc xóa 4 biến môi trường trên) để quay về 
 
 ## 4. Bảng Test Case tổng hợp
 
-Tổng cộng **66 test cases** được `pytest` thu thập (trong đó các nhóm UI, API, Route/Mocking, BDD và Regression BUGGY được liệt kê dưới đây).
+Tổng cộng **67 test cases** được `pytest` thu thập (trong đó các nhóm UI, API, Route/Mocking, BDD và Regression BUGGY được liệt kê dưới đây).
 
 ### 4.1. Kiểm thử giao diện (UI — `tests/ui/`, `tests/buoi1/test_b1_pom.py`, `tests/buoi4/`)
 
@@ -185,10 +185,10 @@ Tổng cộng **66 test cases** được `pytest` thu thập (trong đó các nh
 | TC-UI-14 | Liên hệ — Validation | Gửi form Contact để trống (`test_empty_contact_form_requires_subject_and_message`) | 1. Mở `/contact`.<br>2. Bấm Send khi chưa nhập dữ liệu. | Trống | Hiện thông báo lỗi `"Subject is required"` và `"Message is required"`. |
 | TC-UI-15 | Liên hệ — Validation | Gửi form Contact thiếu trường Subject (`test_contact_without_subject_shows_error`) | 1. Mở `/contact`.<br>2. Điền họ tên, email, lời nhắn > 50 ký tự, không chọn Subject.<br>3. Bấm Send. | `john.doe@example.com`, message > 50 ký tự, không chọn Subject | Hiện lỗi chính xác `"Subject is required"`. |
 | TC-UI-16 | Liên hệ — Validation | Từ chối email sai định dạng trên form Contact (`test_contact_form_rejects_invalid_email`) | 1. Mở `/contact`.<br>2. Nhập email không hợp lệ và bấm Send. | `invalid-email` | Hiện lỗi `"Email format is invalid"`. |
-| TC-UI-17 | Liên hệ — Tải tệp lên | Gửi form Contact kèm tệp rỗng 0 byte (`test_contact_form_with_empty_txt_attachment_submits_successfully`) | 1. Tạo tệp `.txt` rỗng 0 byte trong `tmp_path`.<br>2. Mở `/contact`, điền đủ thông tin, đính kèm tệp, bấm Send. | `empty-note.txt` (0 byte), subject `customer-service` | Gửi thành công và hiển thị cảnh báo chứa `"Thanks for your message!"`. |
-| TC-UI-18 | Điều hướng — Tab mới | Mở liên kết GitHub ở chân trang sang tab mới (`test_footer_github_link_opens_repository_in_new_tab`) | 1. Mở trang chủ.<br>2. Bấm liên kết `GitHub` ở footer và bắt sự kiện popup. | - | Mở tab mới có URL khớp `github.com/testsmith-io/practice-software-testing`. |
+| TC-UI-17 | Liên hệ — Tải tệp lên | Từ chối tệp đính kèm có nội dung trên form Contact (`test_contact_attachment_with_content_is_rejected`) | 1. Tạo tệp `.txt` có nội dung (`"not empty"`) trong `tmp_path`.<br>2. Mở `/contact`, điền đủ thông tin hợp lệ, đính kèm tệp, bấm Send (không tạo tin nhắn rác trên site công khai). | `note.txt` (có nội dung), subject `webmaster` | Gửi bị từ chối và hiển thị đúng 1 lỗi `"File should be empty."`. |
+| TC-UI-18 | Điều hướng — Tab mới | Mở liên kết GitHub ở chân trang sang tab mới (`test_footer_github_link_opens_repository_in_new_tab`) | 1. Mở trang chủ.<br>2. Bấm liên kết `GitHub` ở footer và bắt sự kiện popup. | - | Mở tab mới có URL khớp `github.com/testsmith-io/practice-software-testing` và tab gốc vẫn hiển thị trang shop. |
 | TC-UI-19 | Điều hướng — Header | Kiểm tra nhãn điều hướng trên thanh Header (`test_b4_e_header_has_contact_and_search`) | 1. Mở trang chủ.<br>2. Kiểm tra text của link Contact và nút Search. | - | Link hiện `"Contact"` và nút hiện `"Search"` *(bắt BUG-002 trên BUGGY)*. |
-| TC-UI-20 | Danh mục — Phân trang | Kiểm tra nút chuyển trang khi có nhiều trang dữ liệu (`test_b4_f_home_lists_products`) | 1. Mở trang chủ.<br>2. Gọi `GET /products?page=1` kiểm tra `total > per_page`.<br>3. Kiểm tra nút `pagination-next`. | `page=1` | Hiển thị danh sách sản phẩm và nút `pagination-next` khi còn trang sau *(bắt BUG-007)*. |
+| TC-UI-20 | Danh mục — Phân trang | Kiểm tra chuyển sang trang 2 khi có nhiều trang dữ liệu (`test_b4_f_home_lists_products`) | 1. Gọi `GET /products?page=1` kiểm tra `total > per_page`.<br>2. Mở trang chủ, lưu danh sách trang 1.<br>3. Bấm nút sang trang sau (`go_to_next_page`) và kiểm tra sản phẩm đầu tiên đổi khác. | `page=1` | Trang 2 tải danh sách sản phẩm khác trang 1 *(xanh trên cả PROD và BUGGY vì phân trang BUGGY hoạt động bình thường, chỉ khác thuộc tính `data-test`)*. |
 
 ### 4.2. Kiểm thử API (`APIRequestContext` — `tests/buoi2/test_b2_api.py`, `test_b2_github_api.py`, `tests/buoi4/`)
 
@@ -235,7 +235,7 @@ Tổng cộng **66 test cases** được `pytest` thu thập (trong đó các nh
 | Trigger `push` (`main`), `pull_request`, `workflow_dispatch` | Chạy sau khi merge vào `main`, kiểm tra mọi PR trước khi gộp và hỗ trợ kích hoạt thủ công khi cần |
 | `fail-fast: false` | Giữ cả 3 job trình duyệt chạy hết để so sánh lỗi và thu đủ bằng chứng nếu 1 trình duyệt bị đỏ |
 | Ma trận `chromium`, `firefox`, `webkit` trên `ubuntu-latest` | Kiểm chứng toàn bộ suite PROD trên cả 3 engine trình duyệt |
-| `-n 2` (`pytest-xdist`) | Giới hạn số tiến trình song song phù hợp tài nguyên runner GitHub và container Docker Toolshop (trên máy cá nhân dùng `-n auto`) |
+| `-n 2` (`pytest-xdist`) | Giới hạn số tiến trình song song phù hợp tài nguyên runner GitHub (2 nhân CPU) và container Docker Toolshop; trên máy cá nhân dùng `-n 4` (tránh `-n auto` gây timeout trên site công khai) |
 | `--reruns 1` (`pytest-rerunfailures`) | Tự chạy lại tối đa 1 lần trong CI khi gặp lỗi tạm thời, tránh che giấu lỗi thật bằng số lần retry quá lớn |
 | `--html=report.html --self-contained-html` | Tạo báo cáo HTML độc lập dễ tải về xem ngay |
 | `--tracing retain-on-failure --screenshot only-on-failure` | Lưu trace và ảnh chụp khi có test fail để gỡ lỗi nhanh qua Trace Viewer mà không làm phình dung lượng artifact |
@@ -254,7 +254,7 @@ Tổng cộng **66 test cases** được `pytest` thu thập (trong đó các nh
 ![Trace Chromium hiển thị kỳ vọng plierz và nội dung pliers](docs/evidence/buoi-3-trace-viewer.png)
 
 - **Kiểm chứng Branch Protection:** Khi CI đỏ, GitHub trả `mergeable_state=blocked`. Nhánh `main` yêu cầu Pull Request, ít nhất 1 approval và đủ 3 status check `test (chromium)`, `test (firefox)`, `test (webkit)` (áp dụng cả quản trị viên).
-- **Lượt CI kiểm chứng Regression trên BUGGY:** [GitHub Actions run 46410392706](https://github.com/hoanglean/toolshop-practice/actions/runs/46410392706/job/141819482495) (chi tiết 7 lỗi thật và phân loại khác biệt môi trường xem tại [docs/BUG_REPORT.md](docs/BUG_REPORT.md)).
+- **Lượt CI kiểm chứng Regression trên BUGGY:** [GitHub Actions run 46410392706](https://github.com/hoanglean/toolshop-practice/actions/runs/46410392706/job/141819482495) (chi tiết 6 lỗi thật và phân loại khác biệt môi trường — gồm nút phân trang — xem tại [docs/BUG_REPORT.md](docs/BUG_REPORT.md)).
 
 ---
 
@@ -265,9 +265,9 @@ Nhóm có sử dụng công cụ AI hỗ trợ trong một số hạng mục dư
 | Hạng mục / Tệp liên quan | Công cụ AI | Nội dung AI hỗ trợ | Vấn đề phát hiện & cách nhóm hiệu chỉnh / kiểm chứng | Commit |
 |---|---|---|---|---|
 | `tests/buoi4/test_b4_ai_contact.py` (`test_contact_without_subject_shows_error`) | Chatbot / AI Agent | Sinh bản nháp kiểm tra form Contact thiếu trường Subject, ban đầu dùng `expect(contact.subject_error).to_be_visible()` | Assertion ban đầu quá lỏng (chỉ kiểm tra hiển thị, không kiểm tra nội dung thông báo). Thành viên sửa thành `expect(contact.subject_error).to_have_text("Subject is required")` để siết chặt kỳ vọng | `6c4ff00` (draft), `91c7138` (fix) |
-| `tests/ui/test_regression.py`, `pages/base_page.py`, `pages/home_page.py` | AI Agent | Hỗ trợ viết 4 ca UI mục 3.2 (thanh trượt giá tối đa, lọc danh mục `Pliers`, đính kèm tệp rỗng 0 byte ở form Contact, mở tab mới link GitHub footer) cùng các helper tương ứng (`lower_max_price`, `filter_by_category`, `open_footer_github`) | Thành viên rà soát ưu tiên locator (`get_by_role("slider")`, `get_by_label("Pliers", exact=True)`, `get_by_test_id("attachment")`, `get_by_role("link", name=/github/i)`), đồng bộ phản hồi bằng `expect_response()` (không dùng `time.sleep()`) và chạy kiểm chứng thực tế trên cả PROD lẫn BUGGY | `dfde505` |
-| `.github/workflows/ci.yml`, `conftest.py`, `docs/BUG_REPORT.md` | AI Agent | Hỗ trợ rà soát cấu hình CI, cập nhật fixture tương thích môi trường BUGGY (`ROUTE_PREFIX`, `sessionStorage`, `CART_API_AVAILABLE`) và đối chiếu mô tả lỗi với log chạy CI | Thành viên đối chiếu trực tiếp với log CI run `46410392706`, chụp ảnh minh chứng thực tế (`docs/screenshots/BUG-002..007.png`) và xác nhận toàn bộ test xanh trên PROD | `4c71f2f`, `5221c22` |
-| `README.md` | AI Agent | Hỗ trợ rà soát đối chiếu yêu cầu đồ án cuối kỳ và chuẩn hóa trình bày Mục 4 (bảng test case tổng hợp, hướng dẫn chạy) & Mục 6 (công bố sử dụng AI) | Thành viên đối chiếu lại từng test case, lệnh chạy, đường dẫn tệp và lịch sử commit thực tế trong repo | nhánh `sprint-5-ui-scenarios` |
+| `tests/ui/test_regression.py`, `pages/base_page.py`, `pages/home_page.py` | AI Agent | Hỗ trợ viết 4 ca UI mục 3.2 (thanh trượt giá tối đa, lọc danh mục `Pliers`, tải tệp lên ở form Contact, mở tab mới link GitHub footer) cùng các helper tương ứng (`lower_max_price`, `filter_by_category`, `open_footer_github`, `go_to_next_page`) | Bản đầu của test tải tệp gửi form thành công lên site công khai; sau khi rà soát theo quy định đã đổi sang từ chối tệp có nội dung (`File should be empty.`), bổ sung fallback locator phân trang `.pagination-next a` và chạy kiểm chứng trên cả PROD lẫn BUGGY | `dfde505`, nhánh `sprint-5-ui-scenarios` |
+| `.github/workflows/ci.yml`, `conftest.py`, `docs/BUG_REPORT.md`, `tests/buoi4/` | AI Agent | Hỗ trợ rà soát cấu hình CI, cập nhật fixture tương thích môi trường BUGGY (`ROUTE_PREFIX`, `sessionStorage`, `CART_API_AVAILABLE`), bổ sung test thử thách B4.6 và đối chiếu báo cáo lỗi với đáp án lớp | Thành viên đối chiếu trực tiếp với log CI và kết quả chạy PROD/BUGGY, tách phân trang (`BUG-007` cũ) ra khỏi danh sách lỗi thật vì chỉ khác `data-test`, giữ 6 lỗi thật có bằng chứng (`docs/screenshots/BUG-002..006.png`) | `4c71f2f`, `5221c22`, nhánh `sprint-5-ui-scenarios` |
+| `README.md` | AI Agent | Hỗ trợ rà soát đối chiếu yêu cầu đồ án cuối kỳ và chuẩn hóa trình bày Mục 4 (bảng test case tổng hợp, hướng dẫn chạy) & Mục 6 (công bố sử dụng AI) | Thành viên đối chiếu lại từng test case, lệnh chạy (`-n 4`), đường dẫn tệp và lịch sử commit thực tế trong repo | `2b141ab`, nhánh `sprint-5-ui-scenarios` |
 
 ---
 

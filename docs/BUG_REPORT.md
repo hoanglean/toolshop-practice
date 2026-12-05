@@ -4,7 +4,7 @@ A defect counts when: green on PROD, red on BUGGY, evidence attached (trace or s
 and you can say what was expected and what happened. Several red tests from one defect = one bug.
 
 BUGGY evidence: [GitHub Actions run 46410392706](https://github.com/hoanglean/toolshop-practice/actions/runs/46410392706/job/141819482495),
-commit `4c71f2f`, plus screenshots from the public BUGGY environment. The same seven tests passed on public PROD at that commit.
+commit `4c71f2f`, plus screenshots from the public BUGGY environment (updated on branch `sprint-5-ui-scenarios` to reclassify pagination as an environment difference). All 7 tests in `tests/buoi4/test_b4_loose.py` pass on PROD; on BUGGY 6 fail for 6 real defects and `test_b4_f_home_lists_products` passes.
 
 | Code | Feature | Title | Severity | Detected by |
 |---|---|---|---|---|
@@ -13,8 +13,7 @@ commit `4c71f2f`, plus screenshots from the public BUGGY environment. The same s
 | BUG-003 | Search API | Search for 'wrench' returns unrelated tools | High | `tests/buoi4/test_b4_loose.py::test_b4_g_search_api_finds_wrench` |
 | BUG-004 | Search UI | Empty search state does not display 'no results' message | Medium | `tests/buoi4/test_b4_loose.py::test_b4_c_search_without_results_counts_zero` |
 | BUG-005 | Authentication | Empty login submission fails to show validation error messages | Medium | `tests/buoi4/test_b4_loose.py::test_b4_d_login_empty_form_stays_on_login` |
-| BUG-006 | Cart | Cart line price displays `$0.00` instead of unit price × quantity | High | `tests/buoi4/test_b4_loose.py::test_b4_b_cart_has_a_total` |
-| BUG-007 | Pagination | First page has more results in the API but no next control | Medium | `tests/buoi4/test_b4_loose.py::test_b4_f_home_lists_products` |
+| BUG-006 | Cart | Cart line price displays `$00.00` instead of unit price × quantity | High | `tests/buoi4/test_b4_loose.py::test_b4_b_cart_has_a_total` |
 
 ---
 
@@ -92,7 +91,7 @@ commit `4c71f2f`, plus screenshots from the public BUGGY environment. The same s
 
 ---
 
-## BUG-006 - Cart line price displays $0.00 instead of unit price × quantity
+## BUG-006 - Cart line price displays $00.00 instead of unit price × quantity
 
 - **Feature:** Cart / Checkout
 - **Environment:** https://with-bugs.practicesoftwaretesting.com (green on PROD)
@@ -101,24 +100,10 @@ commit `4c71f2f`, plus screenshots from the public BUGGY environment. The same s
   2. Open product "Combination Pliers" (`$14.15`).
   3. Set quantity to `2`, click "Add to cart", then navigate to cart (`#/checkout`).
 - **Expected:** Line price displays `$28.30` (`$14.15 × 2`) and cart total equals `$28.30`.
-- **Actual:** Line price displays `$0.00` while the cart total displays the expected `$28.30`.
+- **Actual:** Line price displays `$00.00` while the cart total displays the expected `$28.30`.
 - **Detected by:** `tests/buoi4/test_b4_loose.py::test_b4_b_cart_has_a_total`
 - **Evidence:** [Screenshot](screenshots/BUG-006.png).
-
----
-
-## BUG-007 - No next-page control for the product catalogue
-
-- **Feature:** Catalogue / Pagination
-- **Environment:** BUGGY (reproduced on the Docker CI job).
-- **Steps to reproduce:**
-  1. Open the home page and wait for the first page of products.
-  2. Request `GET /products?page=1` and compare `total` with `per_page`.
-  3. Check the first page for a control to reach the next page.
-- **Expected:** When `total > per_page`, the catalogue offers a next-page button.
-- **Actual:** The API indicates more pages, but the next button is missing on the home page.
-- **Detected by:** `tests/buoi4/test_b4_loose.py::test_b4_f_home_lists_products`
-- **Evidence:** [Screenshot](screenshots/BUG-007.png) and trace in the `report-buggy` artifact of the run above.
+- **Notes:** The two BDD cart scenarios (`tests/buoi3/features/cart.feature`) fail for the same defect and are counted once.
 
 ---
 
@@ -127,5 +112,6 @@ commit `4c71f2f`, plus screenshots from the public BUGGY environment. The same s
 - **Đường dẫn (Route):** PROD dùng `/auth/login`, BUGGY dùng `/#/auth/login` (xử lý qua biến `ROUTE_PREFIX=/#`).
 - **Dữ liệu đăng ký người dùng:** PROD yêu cầu nested `address` object, BUGGY dùng flat fields `address`, `city`, `country`, `postcode` (xử lý trong fixture `register_user`).
 - **Số lượng sản phẩm:** PROD có 50 sản phẩm, BUGGY có 26 sản phẩm (xử lý bằng assertion động, không so sánh số tuyệt đối).
+- **Phân trang (Pagination locator):** BUGGY vẫn có phân trang hoạt động bình thường, nhưng nút Next dùng `<li class="pagination-next"><a>` thay vì `data-test="pagination-next"`. `HomePage.pagination_next` dùng `.or_(page.locator(".pagination-next a"))` và `test_b4_f_home_lists_products` kiểm tra bấm sang trang 2 đổi danh sách sản phẩm — xanh trên cả PROD và BUGGY (không tính là lỗi).
 - **API giỏ hàng:** BUGGY không có `/carts` nên fixture bỏ qua đúng ca API giỏ hàng khi `CART_API_AVAILABLE=false`. Các test giỏ hàng trên UI vẫn chạy.
 - **Storage lưu token:** Fixture khôi phục `localStorage` trên PROD và `sessionStorage` trên BUGGY. Các ca tài khoản vẫn kiểm tra tên người dùng sau khi trang mở.

@@ -18,6 +18,7 @@ KEYWORDS = json.loads((Path(__file__).parents[2] / "data" / "search_keywords.jso
 
 
 # ---------------------------------------------------------------- B2.1 (together)
+@pytest.mark.smoke
 def test_b2_1_status_returns_toolshop(api):
     """Goal: API is alive. Precondition: none. Expected: 200 and app_name Toolshop."""
     response = api.get("/status")
@@ -100,7 +101,8 @@ def test_b2_5b_register_response_does_not_expose_password(api):
     Expected: 201 and no 'password' key in the JSON body."""
     response = register_user(api, new_email(), strong_password())
     assert response.status == 201, response.text()
-    assert "password" not in response.json()
+    body = response.json()
+    assert "password" not in body, f"the response returns the password field: {body.get('password')!r}"
 
 
 # ---------------------------------------------------------------- B2.6 your own fixture
