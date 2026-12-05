@@ -17,9 +17,10 @@ from playwright.sync_api import expect
 from pages.home_page import HomePage
 from pages.login_page import LoginPage
 
+pytestmark = pytest.mark.ui
+
 
 # ---------------------------------------------------------------- B1.1 (together with the teacher)
-@pytest.mark.ui
 def test_b1_1_search_keyword_shows_only_matching_products(page):
     """Goal: search filters the grid.
     Precondition: none.
@@ -101,7 +102,9 @@ def test_b1_6_cart_continue_shopping_returns_to_home(page):
     """Goal: page objects chain: each action returns the next page object.
     Precondition: none.
     Expected: the cart contains Claw Hammer, then Continue Shopping shows the product grid."""
-    cart = HomePage(page).open().open_product("Claw Hammer").add_to_cart().go_to_cart()
+    product = HomePage(page).open().open_product("Claw Hammer").add_to_cart()
+    expect(product.cart_quantity).to_have_text("1")
+    cart = product.go_to_cart()
     expect(cart.product_titles).to_have_text(["Claw Hammer"])
     home = cart.continue_shopping()
     expect(home.product_names.first).to_be_visible()
@@ -114,7 +117,9 @@ def test_b1_7_sort_by_price_orders_products(page, order):
     """Goal: sorting.
     Precondition: none.
     Expected: prices on the first page are sorted in the chosen direction."""
-    home = HomePage(page).open().sort_by(order)
+    home = HomePage(page).open()
+    expect(home.product_names.first).to_be_visible()
+    home.sort_by(order)
     expect(home.sorting_completed).to_be_visible()
     prices = home.prices()
     assert prices, "sorting returned no products"

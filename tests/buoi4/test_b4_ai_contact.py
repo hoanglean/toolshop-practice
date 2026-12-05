@@ -14,3 +14,21 @@ def test_contact_without_subject_shows_error(page):
     contact.message.fill("Hello, this is a test message that contains more than fifty characters to pass length check.")
     contact.submit()
     expect(contact.subject_error).to_have_text("Subject is required")
+
+
+@pytest.mark.ui
+def test_contact_attachment_with_content_is_rejected(page, tmp_path):
+    """Goal: Toolshop only accepts an empty attachment (0 bytes).
+    Precondition: a non-empty .txt file and valid contact form fields.
+    Expected: the error 'File should be empty.' appears and nothing is sent."""
+    note = tmp_path / "note.txt"
+    note.write_text("not empty", encoding="utf-8")
+    contact = ContactPage(page).open().fill_form(
+        "QA",
+        "Bot",
+        "qa@example.com",
+        "webmaster",
+        "Automated test message that is long enough to pass validation.",
+    )
+    contact.attach(note).submit()
+    expect(contact.errors).to_have_text(["File should be empty."])

@@ -30,7 +30,9 @@ def test_patient2_sort_price_desc(page):
 # Patient 3 - "green in the full run, red when I run it alone or in CI"
 @pytest.fixture
 def clinic_cart_id(api):
-    return api.post("/carts").json()["id"]
+    response = api.post("/carts")
+    assert response.status == 201, response.text()
+    return response.json()["id"]
 
 
 def test_patient3_a_create_cart(api):
@@ -60,7 +62,8 @@ def test_patient5_price_slider_max_20(page):
     for _ in range(4):
         with page.expect_response(lambda r: PRODUCT_LIST.search(r.url) is not None) as last:
             page.keyboard.press("PageDown")
+    expect(slider).to_have_attribute("aria-valuenow", "20")
     expected = [p["name"] for p in last.value.json()["data"]]
     expect(home.product_names).to_have_text(expected)
     prices = home.prices()
-    assert all(p <= 20 for p in prices), prices
+    assert prices and all(p <= 20 for p in prices), prices

@@ -1,3 +1,5 @@
+import re
+
 from playwright.sync_api import Page
 
 
@@ -21,6 +23,7 @@ class BasePage:
         self.cart_quantity = page.get_by_test_id("cart-quantity")
         self.nav_menu = page.get_by_test_id("nav-menu")
         self.toast = page.get_by_role("alert")
+        self.footer_github_link = page.get_by_role("link", name=re.compile(r"github", re.IGNORECASE))
 
     def open(self):
         self.page.goto(self.route_prefix + self.path)
@@ -43,3 +46,8 @@ class BasePage:
 
         self.nav_contact.click()
         return ContactPage(self.page)
+
+    def open_footer_github(self):
+        with self.page.expect_popup() as popup_info:
+            self.footer_github_link.click()
+        return popup_info.value
